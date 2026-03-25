@@ -141,11 +141,11 @@ Shows: `triage_request` returns `decision: escalate`, agent calls `create_handof
 # 1. Activate the virtual environment
 .\.venv\Scripts\Activate.ps1
 
-# 2. Confirm .env values in triage_agent/.env
+# 2. Copy .env.example to .env and fill in your values
 # GOOGLE_GENAI_USE_VERTEXAI=1
-# GOOGLE_CLOUD_PROJECT=customer-service-triage
+# GOOGLE_CLOUD_PROJECT=YOUR_PROJECT_ID
 # GOOGLE_CLOUD_LOCATION=us-central1
-# GCS_BUCKET=gts-triage-docs   (leave blank to use local docs/ folder)
+# GCS_BUCKET=YOUR_BUCKET_NAME   (leave blank to use local docs/ folder)
 # GCS_PREFIX=docs/
 
 # 3. Start the ADK web UI
@@ -162,7 +162,7 @@ Confirms model access before running the agent:
 python .\scripts\test_vertex.py
 ```
 
-Expected: `Vertex smoke test OK: project=customer-service-triage ...`
+Expected: `Vertex smoke test OK: project=YOUR_PROJECT_ID ...`
 
 ### Local API server
 
@@ -184,13 +184,13 @@ $r | Where-Object { $_.author -eq "triage_agent" -and $_.content.parts } | Selec
 
 ```powershell
 # Create bucket
-gcloud storage buckets create gs://gts-triage-docs --project=customer-service-triage --location=us-central1
+gcloud storage buckets create gs://YOUR_BUCKET_NAME --project=YOUR_PROJECT_ID --location=us-central1
 
 # Upload docs
-gcloud storage cp docs/*.md gs://gts-triage-docs/docs/
+gcloud storage cp docs/*.md gs://YOUR_BUCKET_NAME/docs/
 
 # Set in triage_agent/.env
-# GCS_BUCKET=gts-triage-docs
+# GCS_BUCKET=YOUR_BUCKET_NAME
 # GCS_PREFIX=docs/
 ```
 
@@ -202,7 +202,7 @@ If GCS is unreachable the agent falls back to the local `docs/` folder automatic
 
 ```powershell
 # Enable API
-gcloud services enable bigquery.googleapis.com --project=customer-service-triage
+gcloud services enable bigquery.googleapis.com --project=YOUR_PROJECT_ID
 
 # Create dataset and table
 python scripts/bootstrap_bq.py
@@ -212,7 +212,7 @@ Query logs:
 
 ```sql
 SELECT timestamp, session_id, decision, user_query, retrieved_sources, escalated
-FROM `customer-service-triage.agent_demo.interaction_logs`
+FROM `YOUR_PROJECT_ID.agent_demo.interaction_logs`
 ORDER BY timestamp DESC
 LIMIT 20;
 ```
@@ -225,13 +225,13 @@ LIMIT 20;
 
 ```powershell
 # Enable APIs
-gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com --project=customer-service-triage
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com --project=YOUR_PROJECT_ID
 
 # Grant IAM roles to the Cloud Run service account
-$SA = "$(gcloud projects describe customer-service-triage --format='value(projectNumber)')-compute@developer.gserviceaccount.com"
-gcloud projects add-iam-policy-binding customer-service-triage --member="serviceAccount:$SA" --role="roles/aiplatform.user"
-gcloud projects add-iam-policy-binding customer-service-triage --member="serviceAccount:$SA" --role="roles/bigquery.dataEditor"
-gcloud projects add-iam-policy-binding customer-service-triage --member="serviceAccount:$SA" --role="roles/storage.objectViewer"
+$SA = "$(gcloud projects describe YOUR_PROJECT_ID --format='value(projectNumber)')-compute@developer.gserviceaccount.com"
+gcloud projects add-iam-policy-binding YOUR_PROJECT_ID --member="serviceAccount:$SA" --role="roles/aiplatform.user"
+gcloud projects add-iam-policy-binding YOUR_PROJECT_ID --member="serviceAccount:$SA" --role="roles/bigquery.dataEditor"
+gcloud projects add-iam-policy-binding YOUR_PROJECT_ID --member="serviceAccount:$SA" --role="roles/storage.objectViewer"
 ```
 
 Required env vars on Cloud Run:
@@ -239,21 +239,21 @@ Required env vars on Cloud Run:
 | Variable | Value |
 |---|---|
 | `GOOGLE_GENAI_USE_VERTEXAI` | `1` |
-| `GOOGLE_CLOUD_PROJECT` | `customer-service-triage` |
+| `GOOGLE_CLOUD_PROJECT` | `YOUR_PROJECT_ID` |
 | `GOOGLE_CLOUD_LOCATION` | `us-central1` |
-| `GCS_BUCKET` | `gts-triage-docs` |
+| `GCS_BUCKET` | `YOUR_BUCKET_NAME` |
 | `GCS_PREFIX` | `docs/` |
 
 ### Deploy
 
 ```powershell
 .\.venv\Scripts\adk.exe deploy cloud_run `
-  --project=customer-service-triage `
+  --project=YOUR_PROJECT_ID `
   --region=us-central1 `
   --service_name=triage-agent `
   triage_agent `
   -- --allow-unauthenticated `
-     --set-env-vars="GOOGLE_GENAI_USE_VERTEXAI=1,GOOGLE_CLOUD_PROJECT=customer-service-triage,GOOGLE_CLOUD_LOCATION=us-central1,GCS_BUCKET=gts-triage-docs,GCS_PREFIX=docs/"
+     --set-env-vars="GOOGLE_GENAI_USE_VERTEXAI=1,GOOGLE_CLOUD_PROJECT=YOUR_PROJECT_ID,GOOGLE_CLOUD_LOCATION=us-central1,GCS_BUCKET=YOUR_BUCKET_NAME,GCS_PREFIX=docs/"
 ```
 
 ADK handles Dockerfile generation, Cloud Build, Artifact Registry, and Cloud Run deploy automatically. First build takes 3–5 minutes.
