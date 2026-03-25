@@ -1,0 +1,4 @@
+# Extra dependencies for Cloud Run deployment.
+# ADK adds google-adk automatically — only list packages it does not know about.
+google-cloud-bigquery
+google-cloud-storage
